@@ -16,6 +16,7 @@ based on the official **Fedora COSMIC Atomic** desktop, with:
 - **Tailscale** — repo + package installed and `tailscaled` enabled; run `tailscale up` after first boot to authenticate
 - **Developer defaults** — JetBrains Mono / Fira Code fonts, `init.defaultBranch = main` in `/etc/gitconfig`, and SSH keepalive tuning in `/etc/ssh/ssh_config.d/`
 - **Decorative terminal** — Starship prompt, `eza`/`bat` as `ls`/`cat` replacements, and a `fastfetch` banner on shell open, wired up for every user (bash, zsh, and fish) in interactive shells only
+- **Hibernation support** — `ujust setup-hibernation` creates a swapfile, labels it for SELinux, and sets the `resume=`/`resume_offset=` kernel arguments (per-machine state, so it can't be baked into the image); `ujust toggle-suspend-then-hibernate` adds hibernate-after-90-minutes-asleep as a power-saving mode (see `docs/Hibernation.md`)
 - **`ujust` recipes** — `ujust`/`ugum` (from the [`ublue-os/packages`](https://copr.fedorainfracloud.org/coprs/ublue-os/packages/) COPR) plus a custom recipe set for this image (see below)
 
 The image is built weekly (and on every push to `main`) by GitHub Actions and published to GHCR.
@@ -54,7 +55,7 @@ With GDM (this image's default login manager), you don't need IPA accounts to ap
 `ujust ipa-enroll` still sets `enumerate = True` in `sssd.conf` as a convenience for anyone who switches back to `cosmic-greeter` via `ujust toggle-login-manager` — that greeter uses NSS enumeration to build its user list and accounts don't appear there without it. To enable enumeration manually:
 
 ```bash
-sudo sed -i "/^\[domain\/YOUR.DOMAIN\]/a enumerate = True" /etc/sssd/sssd.conf
+sudo sed -i "/^\\[domain\\/YOUR.DOMAIN\\]/a enumerate = True" /etc/sssd/sssd.conf
 sudo systemctl restart sssd
 ```
 
@@ -90,6 +91,9 @@ Run `ujust --choose` for an interactive picker, or `ujust <recipe>` directly:
 | `verify-hwaccel` | Runs `vainfo` to check Intel VA-API hardware video acceleration |
 | `toggle-login-manager` | Switches between GDM (default) and cosmic-greeter; warns before switching to cosmic-greeter due to the known FreeIPA/AD login bug ([#376](https://github.com/pop-os/cosmic-greeter/issues/376)) |
 | `toggle-terminal-bling` | Turns the default Starship/eza/bat/fastfetch terminal setup on or off |
+| `setup-hibernation` | Creates a swapfile (prompts for size, default = RAM), labels it `swapfile_t`, adds it to fstab, and sets the `resume=`/`resume_offset=` kernel arguments — reboot afterwards |
+| `remove-hibernation` | Undoes `setup-hibernation`: removes the swapfile, fstab entry, SELinux rule, and kernel arguments |
+| `toggle-suspend-then-hibernate` | Maps lid close / suspend key to suspend-then-hibernate (hibernates after 90 min asleep); requires `setup-hibernation` first |
 
 ## Building locally
 

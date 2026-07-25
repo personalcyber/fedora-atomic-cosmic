@@ -17,6 +17,7 @@ daily-driver desktop use.
 | Terminal setup (Starship / eza / bat / fastfetch) | [Terminal Setup](Terminal-Setup.md) |
 | Intel hardware video acceleration | [Hardware Acceleration](Hardware-Acceleration.md) |
 | Tailscale VPN | [Tailscale](Tailscale.md) |
+| Hibernation and suspend-then-hibernate | [Hibernation](Hibernation.md) |
 | `ujust` recipes | [ujust Recipes](ujust-Recipes.md) |
 | Building the image locally | [Building the Image](Building-the-Image.md) |
 | Building a bootable ISO installer | [ISO Installer](ISO-Installer.md) |
@@ -39,6 +40,8 @@ daily-driver desktop use.
 - **Developer defaults** — JetBrains Mono / Fira Code fonts, git `defaultBranch = main`,
   SSH keepalive tuning
 - **Decorative terminal** — Starship, eza, bat, fastfetch
+- **Hibernation support** — set up per-machine via `ujust setup-hibernation`
+  (see [Hibernation](Hibernation.md))
 - **`ujust` recipes** — custom recipe set (see [ujust Recipes](ujust-Recipes.md))
 
 ## Registry

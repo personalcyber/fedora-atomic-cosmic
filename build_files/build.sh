@@ -64,6 +64,9 @@ dnf -y copr enable atim/starship
 #   user via /etc/profile.d and the fish vendor conf dir
 # - ublue-os-just: ujust/ugum plus the recipe-import mechanism used by
 #   system_files/usr/share/ublue-os/just/60-custom.just
+# - policycoreutils-python-utils: semanage, used by `ujust setup-hibernation`
+#   to persistently label the hibernation swapfile swapfile_t (systemd's
+#   boot-time swapon is denied by SELinux on the default var_t label)
 # - gdm: replaces cosmic-greeter as the login manager (see the "Login
 #   manager" section below) - cosmic-greeter has a confirmed upstream bug
 #   where it never submits a manually-typed username to PAM/SSSD at all,
@@ -96,6 +99,7 @@ dnf -y install --allowerasing \
     eza \
     bat \
     fastfetch \
+    policycoreutils-python-utils \
     gdm
 
 ### Homebrew ##################################################################
@@ -140,7 +144,8 @@ firewall-offline-cmd --set-default-zone=FedoraWorkstation
 systemctl disable cosmic-greeter.service cosmic-greeter-daemon.service || true
 
 ### Helper scripts and services ###############################################
-chmod 0755 /usr/libexec/brew-setup.sh /usr/libexec/flathub-setup.sh
+chmod 0755 /usr/libexec/brew-setup.sh /usr/libexec/flathub-setup.sh \
+    /usr/libexec/hibernation-setup.sh /usr/libexec/hibernation-remove.sh
 systemctl enable \
     brew-setup.service \
     flathub-setup.service \
