@@ -18,7 +18,7 @@ ipa-enroll:
     # sync the whole directory into its local cache, which is fine for a
     # small IPA deployment but adds directory-server load on a large one.
     if ! sudo grep -q '^enumerate' /etc/sssd/sssd.conf; then
-        sudo sed -i "/^\[domain\/${domain}\]/a enumerate = True" /etc/sssd/sssd.conf
+        sudo sed -i "/^\\[domain\\/${domain}\\]/a enumerate = True" /etc/sssd/sssd.conf
     fi
     # ipa-client-install rewrites sssd.conf/krb5.conf/PAM+NSS config, but
     # services already running (sssd, oddjobd, certmonger) have the old
@@ -109,6 +109,44 @@ toggle-terminal-bling:
             /usr/share/fish/vendor_conf.d/terminal.fish.disabled 2>/dev/null || true
         echo "Terminal bling disabled. Open a new shell to see the change."
     fi
+
+# Set up hibernation: swapfile, SELinux label, and resume kernel arguments
+setup-hibernation:
+    #!/usr/bin/bash
+    set -euo pipefail
+    size=$(ugum input --placeholder "Swapfile size in GiB (blank = size of RAM)")
+    if [ -n "${size}" ]; then
+        sudo /usr/libexec/hibernation-setup.sh "${size}"
+    else
+        sudo /usr/libexec/hibernation-setup.sh
+    fi
+
+# Undo setup-hibernation: remove the swapfile, fstab entry, and kernel arguments
+remove-hibernation:
+    sudo /usr/libexec/hibernation-remove.sh
+
+# Toggle suspend-then-hibernate: suspend first, hibernate after 90 min asleep
+toggle-suspend-then-hibernate:
+    #!/usr/bin/bash
+    set -euo pipefail
+    logind_conf=/etc/systemd/logind.conf.d/50-suspend-then-hibernate.conf
+    sleep_conf=/etc/systemd/sleep.conf.d/50-suspend-then-hibernate.conf
+    if [ -f "${logind_conf}" ]; then
+        sudo rm -f "${logind_conf}" "${sleep_conf}"
+        echo "suspend-then-hibernate disabled; lid close and suspend key suspend normally again."
+    else
+        if [ ! -f /var/swap/swapfile ]; then
+            echo "No hibernation swapfile found. Run 'ujust setup-hibernation' first."
+            exit 1
+        fi
+        sudo mkdir -p /etc/systemd/logind.conf.d /etc/systemd/sleep.conf.d
+        printf '[Login]\nHandleLidSwitch=suspend-then-hibernate\nHandleSuspendKey=suspend-then-hibernate\n' \
+            | sudo tee "${logind_conf}" >/dev/null
+        printf '[Sleep]\nHibernateDelaySec=90min\n' | sudo tee "${sleep_conf}" >/dev/null
+        echo "suspend-then-hibernate enabled: lid close / suspend key now suspend first,"
+        echo "then wake and hibernate after 90 minutes asleep (edit ${sleep_conf} to tune)."
+    fi
+    echo "logind reads this config at startup - reboot (or restart systemd-logind) to apply."
 
 # Update the base image, Flatpaks, and Homebrew packages in one shot
 update:
