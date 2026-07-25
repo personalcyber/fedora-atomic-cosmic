@@ -110,6 +110,44 @@ toggle-terminal-bling:
         echo "Terminal bling disabled. Open a new shell to see the change."
     fi
 
+# Set up hibernation: swapfile, SELinux label, and resume kernel arguments
+setup-hibernation:
+    #!/usr/bin/bash
+    set -euo pipefail
+    size=$(ugum input --placeholder "Swapfile size in GiB (blank = size of RAM)")
+    if [ -n "${size}" ]; then
+        sudo /usr/libexec/hibernation-setup.sh "${size}"
+    else
+        sudo /usr/libexec/hibernation-setup.sh
+    fi
+
+# Undo setup-hibernation: remove the swapfile, fstab entry, and kernel arguments
+remove-hibernation:
+    sudo /usr/libexec/hibernation-remove.sh
+
+# Toggle suspend-then-hibernate: suspend first, hibernate after 90 min asleep
+toggle-suspend-then-hibernate:
+    #!/usr/bin/bash
+    set -euo pipefail
+    logind_conf=/etc/systemd/logind.conf.d/50-suspend-then-hibernate.conf
+    sleep_conf=/etc/systemd/sleep.conf.d/50-suspend-then-hibernate.conf
+    if [ -f "${logind_conf}" ]; then
+        sudo rm -f "${logind_conf}" "${sleep_conf}"
+        echo "suspend-then-hibernate disabled; lid close and suspend key suspend normally again."
+    else
+        if [ ! -f /var/swap/swapfile ]; then
+            echo "No hibernation swapfile found. Run 'ujust setup-hibernation' first."
+            exit 1
+        fi
+        sudo mkdir -p /etc/systemd/logind.conf.d /etc/systemd/sleep.conf.d
+        printf '[Login]\nHandleLidSwitch=suspend-then-hibernate\nHandleSuspendKey=suspend-then-hibernate\n' \
+            | sudo tee "${logind_conf}" >/dev/null
+        printf '[Sleep]\nHibernateDelaySec=90min\n' | sudo tee "${sleep_conf}" >/dev/null
+        echo "suspend-then-hibernate enabled: lid close / suspend key now suspend first,"
+        echo "then wake and hibernate after 90 minutes asleep (edit ${sleep_conf} to tune)."
+    fi
+    echo "logind reads this config at startup - reboot (or restart systemd-logind) to apply."
+
 # Update the base image, Flatpaks, and Homebrew packages in one shot
 update:
     #!/usr/bin/bash

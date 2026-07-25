@@ -25,6 +25,9 @@ ujust <recipe> --help # some recipes print usage
 | `toggle-login-manager` | Switches between GDM (default) and cosmic-greeter; warns before switching to cosmic-greeter due to the known FreeIPA/AD login bug |
 | `verify-hwaccel` | Runs `vainfo` to check Intel VA-API hardware video acceleration |
 | `toggle-terminal-bling` | Turns the default Starship/eza/bat/fastfetch terminal setup on or off |
+| `setup-hibernation` | Creates a swapfile (prompts for size, default = RAM), labels it for SELinux, and sets the resume kernel arguments — see [Hibernation](Hibernation.md) |
+| `remove-hibernation` | Undoes `setup-hibernation` completely |
+| `toggle-suspend-then-hibernate` | Maps lid close / suspend key to suspend-then-hibernate (hibernate after 90 min asleep) |
 
 ## Recipe source
 
@@ -52,4 +55,10 @@ ujust distrobox-create mydebian docker.io/library/debian:latest
 
 # Check VA-API hardware acceleration
 ujust verify-hwaccel
+
+# Enable hibernation (creates the swapfile and sets kernel arguments)
+ujust setup-hibernation
+
+# After that: hibernate on lid close following 90 minutes of suspend
+ujust toggle-suspend-then-hibernate
 ```
