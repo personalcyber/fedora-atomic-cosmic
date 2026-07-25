@@ -55,7 +55,7 @@ With GDM (this image's default login manager), you don't need IPA accounts to ap
 `ujust ipa-enroll` still sets `enumerate = True` in `sssd.conf` as a convenience for anyone who switches back to `cosmic-greeter` via `ujust toggle-login-manager` — that greeter uses NSS enumeration to build its user list and accounts don't appear there without it. To enable enumeration manually:
 
 ```bash
-sudo sed -i "/^\\[domain\\/YOUR.DOMAIN\\]/a enumerate = True" /etc/sssd/sssd.conf
+sudo sed -i "/^\[domain\/YOUR.DOMAIN\]/a enumerate = True" /etc/sssd/sssd.conf
 sudo systemctl restart sssd
 ```
 

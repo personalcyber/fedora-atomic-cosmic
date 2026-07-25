@@ -18,7 +18,7 @@ ipa-enroll:
     # sync the whole directory into its local cache, which is fine for a
     # small IPA deployment but adds directory-server load on a large one.
     if ! sudo grep -q '^enumerate' /etc/sssd/sssd.conf; then
-        sudo sed -i "/^\\[domain\\/${domain}\\]/a enumerate = True" /etc/sssd/sssd.conf
+        sudo sed -i "/^\[domain\/${domain}\]/a enumerate = True" /etc/sssd/sssd.conf
     fi
     # ipa-client-install rewrites sssd.conf/krb5.conf/PAM+NSS config, but
     # services already running (sssd, oddjobd, certmonger) have the old
