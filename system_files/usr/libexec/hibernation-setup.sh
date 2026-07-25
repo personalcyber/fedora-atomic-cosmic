@@ -80,6 +80,14 @@ if ! printf '%s' "${resume_offset}" | grep -qE '^[0-9]+$'; then
     exit 1
 fi
 
+# A freshly created btrfs subvolume carries no SELinux label (unlabeled_t),
+# and SELinux denies systemd-logind search on unlabeled_t directories - so
+# logind can't stat the swapfile and reports CanHibernate=no even though
+# everything else is configured (observed live: avc denied { search }
+# comm="systemd-logind" name="swap" tcontext=unlabeled_t). Relabel the
+# directory before dealing with the file.
+restorecon -R "${SWAP_DIR}"
+
 # systemd activates fstab swap entries as init_t at boot, which SELinux only
 # permits on files labeled swapfile_t (the default label under /var is
 # var_t). Record the context persistently so a filesystem relabel keeps it.

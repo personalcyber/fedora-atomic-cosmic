@@ -102,3 +102,11 @@ suspend-then-hibernate drop-ins. Reboot to apply the kernel argument removal.
   on — that's kernel lockdown (see above), not a configuration error.
 - **SELinux denials on `swapon` at boot** — `ls -Z /var/swap/swapfile` should show
   `swapfile_t`; if not, `sudo restorecon /var/swap/swapfile`.
+- **`CanHibernate` says `no` (and suspend-then-hibernate falls back to plain
+  suspend) with the journal full of `avc: denied { search } ...
+  comm="systemd-logind" name="swap" ... tcontext=...unlabeled_t`** — the
+  `/var/swap` btrfs subvolume lost (or never got) its SELinux label, so logind
+  can't even look inside it. `sudo restorecon -R /var/swap` fixes it
+  immediately, no reboot needed. Setup relabels the directory itself on
+  current images; this can only bite on a swapfile created by an older
+  version of the recipe.
