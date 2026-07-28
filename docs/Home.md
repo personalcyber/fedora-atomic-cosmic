@@ -10,6 +10,7 @@ daily-driver desktop use.
 |---|---|
 | Installing or rebasing | [Installation](Installation.md) |
 | Joining a FreeIPA / AD domain | [FreeIPA Integration](FreeIPA-Integration.md) |
+| YubiKey / OTP multi-factor auth | [FreeIPA Integration § Multi-factor authentication with a YubiKey (OTP)](FreeIPA-Integration.md#multi-factor-authentication-with-a-yubikey-otp) |
 | Login manager (GDM vs cosmic-greeter) | [Login Manager](Login-Manager.md) |
 | Lock screen | [Login Manager § Lock screen](Login-Manager.md#lock-screen) |
 | Homebrew for all users | [Homebrew](Homebrew.md) |

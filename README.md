@@ -63,6 +63,15 @@ Full enumeration means SSSD periodically syncs the entire directory into its loc
 
 If authentication fails after enrollment (lock screen or `sudo`), check that `sssd` is running (`systemctl status sssd`) and the IPA server is reachable. A reboot after initial enrollment is sometimes needed if services didn't pick up the new config.
 
+### Multi-factor authentication with a YubiKey
+
+FreeIPA can require a one-time password in addition to the Kerberos password, and a YubiKey
+programmed for Yubico OTP/HOTP or a TOTP app can act as that second factor. This is server-side
+IPA configuration — no packages or build changes are needed on this image, since SSSD/PAM
+already prompt for `Password + OTP` once a token is assigned to the account. See
+[FreeIPA Integration § Multi-factor authentication with a YubiKey (OTP)](docs/FreeIPA-Integration.md#multi-factor-authentication-with-a-yubikey-otp)
+for token provisioning and troubleshooting.
+
 ### Why GDM instead of cosmic-greeter
 
 `cosmic-greeter` (COSMIC's own login manager) has a confirmed upstream bug affecting FreeIPA and Active Directory alike: manually typing a domain username that isn't in its enumerated list never actually gets submitted to PAM/SSSD for authentication at all — it silently opens a session for a different local account instead, with no error shown. Verified via `journalctl -u cosmic-greeter -u cosmic-greeter-daemon` during a live failed attempt: no `pam_sss` invocation appears anywhere in the log. See [pop-os/cosmic-greeter#376](https://github.com/pop-os/cosmic-greeter/issues/376) — this is an upstream defect, not something fixable via `sssd.conf`, HBAC, or IPA configuration (both were checked and ruled out before concluding this).
