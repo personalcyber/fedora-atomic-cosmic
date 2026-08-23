@@ -5,7 +5,7 @@ based on the official **Fedora COSMIC Atomic** desktop, with:
 
 - **COSMIC desktop** — from the `quay.io/fedora-ostree-desktops/cosmic-atomic` base image, with `cosmic-greeter` as the default login manager; **GDM** is also installed and selectable via `ujust toggle-login-manager` as a workaround for a known FreeIPA/AD login bug (see below)
 - **FreeIPA client** — `freeipa-client`, `krb5-workstation`, and `oddjob-mkhomedir` baked in, ready for domain enrollment
-- **Homebrew for all users** — installed at image build time and unpacked to `/var/home/linuxbrew` on first boot; `/etc/profile.d/brew.sh` (and a fish snippet) put `brew` on every user's PATH
+- **Homebrew for all users** — installed to `/home/linuxbrew/.linuxbrew` on first boot; the shared `brew` group (join it with `ujust enable-brew-install`) grants `brew install` rights to local or FreeIPA domain users, and `/etc/profile.d/brew.sh` (and a fish snippet) put `brew` on every user's PATH regardless
 - **Distrobox** — available to all users for mutable container distros
 - **Flathub + default apps** — the Flathub remote is configured and a curated app set is installed on first boot (must run at first boot, not build time: `/var`, where flatpak's system installation lives, isn't part of the ostree commit): Firefox, Thunderbird, Flatseal, Warehouse, DejaDup, Mission Center, GNOME Connections, Loupe, Papers, Amberol, Celluloid, Gear Lever, ONLYOFFICE, and Proton Mail/Pass/VPN (see `docs/Flatpak-and-Flathub.md` for the full list)
 - **RPM Fusion (free + nonfree)** — full `ffmpeg` and hardware video acceleration (`mesa-*-freeworld`) instead of the patent-limited defaults
@@ -82,7 +82,11 @@ This image ships `gdm` as an installed-but-not-enabled fallback: run `ujust togg
 
 ## Homebrew notes
 
-Homebrew's prefix (`/var/home/linuxbrew/.linuxbrew`) is owned by the primary user (UID 1000), who can `brew install` packages. All other users get the installed binaries on their PATH automatically. To let another user manage packages too, grant them write access to the prefix (e.g. via a shared group).
+Homebrew's prefix (`/home/linuxbrew/.linuxbrew`, backed by `/var/home/linuxbrew`) is
+group-owned by the `brew` group. Local or FreeIPA domain users can gain `brew install` rights
+by joining that group: `ujust enable-brew-install`. Every user gets the installed binaries on
+their PATH automatically, whether or not they're in the group. See
+[Homebrew](docs/Homebrew.md) for the full permission model.
 
 ## `ujust` recipes
 
@@ -95,8 +99,9 @@ Run `ujust --choose` for an interactive picker, or `ujust <recipe>` directly:
 | `clean-system` | Removes old rpm-ostree deployments, unused podman images, and unused flatpak runtimes |
 | `ipa-enroll` | Prompts for an IPA domain/server, runs `ipa-client-install --mkhomedir`, enables SSSD enumeration (so accounts show on the COSMIC login screen), and restarts the affected services |
 | `ipa-unenroll` | Removes this machine from its FreeIPA domain |
-| `brew-status` | Shows whether Homebrew has been unpacked and who owns it |
-| `brew-resync` | Re-runs the Homebrew first-boot unpack (e.g. after a home directory wipe) |
+| `brew-status` | Shows whether Homebrew is installed and which group can install packages |
+| `brew-resync` | Re-runs the Homebrew first-boot install and permission fixup (e.g. after a home directory wipe) |
+| `enable-brew-install` | Adds the current user (local or FreeIPA domain) to the `brew` group, granting `brew install` rights |
 | `distrobox-create NAME IMAGE` | Creates and enters a distrobox container |
 | `toggle-tailscale` | Enables/disables the Tailscale VPN mesh client |
 | `verify-hwaccel` | Runs `vainfo` to check Intel VA-API hardware video acceleration |

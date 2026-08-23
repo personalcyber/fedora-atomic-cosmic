@@ -40,7 +40,7 @@ upstream base-image and package updates automatically.
 ## After rebasing
 
 1. Reboot into the new deployment.
-2. On first boot, `brew-setup.service` unpacks Homebrew and `flathub-setup.service` adds the
+2. On first boot, `brew-setup.service` installs Homebrew and `flathub-setup.service` adds the
    Flathub remote and installs the default app set. Both run in the background — allow a few
    minutes for Flatpak installs to complete on a slow connection.
 3. If enrolling in a FreeIPA domain, see [FreeIPA Integration](FreeIPA-Integration.md).
@@ -52,7 +52,7 @@ upstream base-image and package updates automatically.
 # Confirm the active image
 bootc status
 
-# Check Homebrew unpacked correctly
+# Check Homebrew installed correctly
 ujust brew-status
 
 # Verify Intel hardware video acceleration

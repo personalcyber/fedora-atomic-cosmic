@@ -30,7 +30,8 @@ daily-driver desktop use.
   `cosmic-greeter` as the default login manager and GDM installed as a switchable fallback
   (see [Login Manager](Login-Manager.md))
 - **FreeIPA client** — `freeipa-client`, `krb5-workstation`, `oddjob-mkhomedir`
-- **Homebrew** — installed at build time, unpacked to `/var/home/linuxbrew` on first boot
+- **Homebrew** — installed on first boot to `/home/linuxbrew/.linuxbrew`; the shared `brew`
+  group grants install rights (`ujust enable-brew-install`)
 - **Distrobox** — mutable container distros for every user
 - **Flathub + default apps** — Firefox, Thunderbird, Flatseal, Warehouse, DejaDup, Mission
   Center, GNOME Connections, Loupe, Papers, Amberol, Celluloid, Gear Lever, ONLYOFFICE, and
