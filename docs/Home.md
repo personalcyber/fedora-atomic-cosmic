@@ -26,8 +26,9 @@ daily-driver desktop use.
 
 ## What's in the image
 
-- **COSMIC desktop** — from `quay.io/fedora-ostree-desktops/cosmic-atomic:44`, with GDM as
-  the login manager (see [Login Manager](Login-Manager.md))
+- **COSMIC desktop** — from `quay.io/fedora-ostree-desktops/cosmic-atomic:44`, with
+  `cosmic-greeter` as the default login manager and GDM installed as a switchable fallback
+  (see [Login Manager](Login-Manager.md))
 - **FreeIPA client** — `freeipa-client`, `krb5-workstation`, `oddjob-mkhomedir`
 - **Homebrew** — installed at build time, unpacked to `/var/home/linuxbrew` on first boot
 - **Distrobox** — mutable container distros for every user

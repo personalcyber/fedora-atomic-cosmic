@@ -22,7 +22,7 @@ ujust <recipe> --help # some recipes print usage
 | `brew-resync` | Re-runs the Homebrew first-boot unpack (e.g. after a home directory wipe) |
 | `distrobox-create NAME IMAGE` | Creates and enters a distrobox container |
 | `toggle-tailscale` | Enables/disables the Tailscale VPN mesh client |
-| `toggle-login-manager` | Switches between GDM (default) and cosmic-greeter; warns before switching to cosmic-greeter due to the known FreeIPA/AD login bug |
+| `toggle-login-manager` | Switches between `cosmic-greeter` (default) and GDM; warns before switching to `cosmic-greeter` due to the known FreeIPA/AD login bug |
 | `verify-hwaccel` | Runs `vainfo` to check Intel VA-API hardware video acceleration |
 | `toggle-terminal-bling` | Turns the default Starship/eza/bat/fastfetch terminal setup on or off |
 | `setup-hibernation` | Creates a swapfile (prompts for size, default = RAM), labels it for SELinux, and sets the resume kernel arguments — see [Hibernation](Hibernation.md) |
@@ -41,7 +41,7 @@ Recipes are defined in
 # Enroll in a FreeIPA domain interactively
 ujust ipa-enroll
 
-# Switch from GDM to cosmic-greeter (after upstream bug fix)
+# Switch from cosmic-greeter to GDM (e.g. to work around the FreeIPA/AD login bug)
 ujust toggle-login-manager
 
 # Full system update

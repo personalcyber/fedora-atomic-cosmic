@@ -3,7 +3,7 @@
 A custom [Fedora Atomic (bootc)](https://docs.fedoraproject.org/en-US/bootc/) image
 based on the official **Fedora COSMIC Atomic** desktop, with:
 
-- **COSMIC desktop** — from the `quay.io/fedora-ostree-desktops/cosmic-atomic` base image, with **GDM** as the login manager instead of the default `cosmic-greeter` (see below) — the COSMIC session is still selectable from GDM's own session switcher
+- **COSMIC desktop** — from the `quay.io/fedora-ostree-desktops/cosmic-atomic` base image, with `cosmic-greeter` as the default login manager; **GDM** is also installed and selectable via `ujust toggle-login-manager` as a workaround for a known FreeIPA/AD login bug (see below)
 - **FreeIPA client** — `freeipa-client`, `krb5-workstation`, and `oddjob-mkhomedir` baked in, ready for domain enrollment
 - **Homebrew for all users** — installed at image build time and unpacked to `/var/home/linuxbrew` on first boot; `/etc/profile.d/brew.sh` (and a fish snippet) put `brew` on every user's PATH
 - **Distrobox** — available to all users for mutable container distros
@@ -50,16 +50,16 @@ sudo systemctl restart sssd oddjobd certmonger
 
 ### IPA accounts at the login screen
 
-With GDM (this image's default login manager), you don't need IPA accounts to appear in a list — GDM accepts any typed username and forwards it to PAM/SSSD, so IPA users can log in simply by typing their username at the login screen.
+This image's default login manager, `cosmic-greeter`, has a confirmed upstream bug affecting FreeIPA/AD login — see "Why not cosmic-greeter by default?" below. If you hit it, switch to GDM (`ujust toggle-login-manager`): GDM accepts any typed username and forwards it to PAM/SSSD, so IPA users can log in simply by typing their username at the login screen, without needing to appear in any enumerated list first.
 
-`ujust ipa-enroll` still sets `enumerate = True` in `sssd.conf` as a convenience for anyone who switches back to `cosmic-greeter` via `ujust toggle-login-manager` — that greeter uses NSS enumeration to build its user list and accounts don't appear there without it. To enable enumeration manually:
+`ujust ipa-enroll` sets `enumerate = True` in `sssd.conf` so IPA accounts appear in `cosmic-greeter`'s own NSS-enumerated user list — the confirmed upstream bug is specifically about manually-typed usernames never reaching PAM/SSSD, so this at least gets an account onto the clickable list instead of requiring it be typed (whether clicking an enumerated account avoids the bug hasn't been independently verified here — if login still fails, switch to GDM). To enable enumeration manually:
 
 ```bash
 sudo sed -i "/^\[domain\/YOUR.DOMAIN\]/a enumerate = True" /etc/sssd/sssd.conf
 sudo systemctl restart sssd
 ```
 
-Full enumeration means SSSD periodically syncs the entire directory into its local cache — fine for a small IPA deployment but adds real load on a large corporate directory. If you are on a large directory and not using `cosmic-greeter`, there is no reason to enable it.
+Full enumeration means SSSD periodically syncs the entire directory into its local cache — fine for a small IPA deployment but adds real load on a large corporate directory.
 
 If authentication fails after enrollment (lock screen or `sudo`), check that `sssd` is running (`systemctl status sssd`) and the IPA server is reachable. A reboot after initial enrollment is sometimes needed if services didn't pick up the new config.
 
@@ -72,11 +72,11 @@ already prompt for `Password + OTP` once a token is assigned to the account. See
 [FreeIPA Integration § Multi-factor authentication with a YubiKey (OTP)](docs/FreeIPA-Integration.md#multi-factor-authentication-with-a-yubikey-otp)
 for token provisioning and troubleshooting.
 
-### Why GDM instead of cosmic-greeter
+### Why not cosmic-greeter by default?
 
-`cosmic-greeter` (COSMIC's own login manager) has a confirmed upstream bug affecting FreeIPA and Active Directory alike: manually typing a domain username that isn't in its enumerated list never actually gets submitted to PAM/SSSD for authentication at all — it silently opens a session for a different local account instead, with no error shown. Verified via `journalctl -u cosmic-greeter -u cosmic-greeter-daemon` during a live failed attempt: no `pam_sss` invocation appears anywhere in the log. See [pop-os/cosmic-greeter#376](https://github.com/pop-os/cosmic-greeter/issues/376) — this is an upstream defect, not something fixable via `sssd.conf`, HBAC, or IPA configuration (both were checked and ruled out before concluding this).
+`cosmic-greeter` (COSMIC's own login manager, and this image's default) has a confirmed upstream bug affecting FreeIPA and Active Directory alike: manually typing a domain username that isn't in its enumerated list never actually gets submitted to PAM/SSSD for authentication at all — it silently opens a session for a different local account instead, with no error shown. Verified via `journalctl -u cosmic-greeter -u cosmic-greeter-daemon` during a live failed attempt: no `pam_sss` invocation appears anywhere in the log. See [pop-os/cosmic-greeter#376](https://github.com/pop-os/cosmic-greeter/issues/376) — this is an upstream defect, not something fixable via `sssd.conf`, HBAC, or IPA configuration (both were checked and ruled out before concluding this).
 
-This image installs and enables `gdm` instead, which correctly authenticates manually-typed domain usernames. GDM's own session switcher still lists the COSMIC session — enrolling in IPA doesn't require giving up the COSMIC desktop, just its default greeter. If upstream fixes `cosmic-greeter`, this can be reverted.
+This image ships `gdm` as an installed-but-not-enabled fallback: run `ujust toggle-login-manager` to switch to it if you hit the bug above, without a network fetch. GDM correctly authenticates manually-typed domain usernames, and its own session switcher still lists the COSMIC session — switching to it doesn't require giving up the COSMIC desktop, just the default greeter. `cosmic-greeter` stays the default because it's the base image's native greeter and this bug only affects manually-typed domain usernames specifically, not local-account or already-enumerated logins; if it matters for your setup, switch to GDM (or enable SSSD enumeration — see "IPA accounts at the login screen" above).
 
 ## Homebrew notes
 
@@ -98,7 +98,7 @@ Run `ujust --choose` for an interactive picker, or `ujust <recipe>` directly:
 | `distrobox-create NAME IMAGE` | Creates and enters a distrobox container |
 | `toggle-tailscale` | Enables/disables the Tailscale VPN mesh client |
 | `verify-hwaccel` | Runs `vainfo` to check Intel VA-API hardware video acceleration |
-| `toggle-login-manager` | Switches between GDM (default) and cosmic-greeter; warns before switching to cosmic-greeter due to the known FreeIPA/AD login bug ([#376](https://github.com/pop-os/cosmic-greeter/issues/376)) |
+| `toggle-login-manager` | Switches between `cosmic-greeter` (default) and GDM; warns before switching to `cosmic-greeter` due to the known FreeIPA/AD login bug ([#376](https://github.com/pop-os/cosmic-greeter/issues/376)) |
 | `toggle-terminal-bling` | Turns the default Starship/eza/bat/fastfetch terminal setup on or off |
 | `setup-hibernation` | Creates a swapfile (prompts for size, default = RAM), labels it `swapfile_t`, adds it to fstab, and sets the `resume=`/`resume_offset=` kernel arguments — reboot afterwards |
 | `remove-hibernation` | Undoes `setup-hibernation`: removes the swapfile, fstab entry, SELinux rule, and kernel arguments |
