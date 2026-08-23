@@ -116,21 +116,6 @@ it, reverting to `cosmic-greeter` means re-enabling `cosmic-greeter.service` +
 `cosmic-greeter-daemon.service` and disabling `gdm.service`; don't do that without confirming
 the fix actually landed.
 
-GDM otherwise shows every account that's ever logged in once (AccountsService populates its
-list lazily as each account, local or domain, actually logs in), which would include this
-image's one local sudo/wheel fallback account alongside FreeIPA/AD accounts. There's no
-supported way to reclassify an already-created account as hidden after the fact (AccountsService's
-`SystemAccount` D-Bus property is read-only), and the account's username isn't knowable at
-image-build time (it's created later by Anaconda kickstart or `gnome-initial-setup`, with a
-name the user picks) — so `hide-local-admins-gdm.service` runs `hide-local-admins-gdm.py` on
-every boot (`Before=display-manager.service`) instead: it scans `/etc/passwd` directly for
-local (genuinely local — domain users are resolved through NSS and never appear as `/etc/passwd`
-lines) `UID >= 1000` accounts in the `wheel` group, and writes the result to GDM's `[greeter]
-Exclude=` list in `/etc/gdm/custom.conf` (the one mechanism `accounts-daemon` supports for
-this — confirmed via the literal `/etc/gdm/custom.conf` path string in the installed
-`accounts-daemon` binary itself). Idempotent: it skips the write and the `accounts-daemon`
-restart if the computed list hasn't changed since last boot.
-
 ### FreeIPA/sssd `/var` state via tmpfiles.d
 
 `system_files/usr/lib/tmpfiles.d/freeipa-var-state.conf` declares sssd's runtime/cache

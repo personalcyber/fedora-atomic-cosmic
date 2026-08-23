@@ -79,8 +79,6 @@ for token provisioning and troubleshooting.
 
 This image installs and enables `gdm` instead, which correctly authenticates manually-typed domain usernames. GDM's own session switcher still lists the COSMIC session — enrolling in IPA doesn't require giving up the COSMIC desktop, just its default greeter. If upstream fixes `cosmic-greeter`, this can be reverted.
 
-GDM's account list, like AccountsService generally, would otherwise also show this image's one local sudo/wheel fallback account alongside domain accounts once it's logged in at least once. `hide-local-admins-gdm.service` runs `hide-local-admins-gdm.py` on every boot to keep that account out of the greeter list (via GDM's `[greeter] Exclude=` mechanism in `/etc/gdm/custom.conf`) without hiding the whole account list or disabling the account itself — it's still usable via "Not listed?" or a TTY.
-
 ## Homebrew notes
 
 Homebrew's prefix (`/var/home/linuxbrew/.linuxbrew`) is owned by the primary user (UID 1000), who can `brew install` packages. All other users get the installed binaries on their PATH automatically. To let another user manage packages too, grant them write access to the prefix (e.g. via a shared group).

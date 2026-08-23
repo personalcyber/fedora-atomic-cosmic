@@ -149,8 +149,7 @@ systemctl disable cosmic-greeter.service cosmic-greeter-daemon.service || true
 
 ### Helper scripts and services ###############################################
 chmod 0755 /usr/libexec/brew-setup.sh /usr/libexec/flathub-setup.sh \
-    /usr/libexec/hibernation-setup.sh /usr/libexec/hibernation-remove.sh \
-    /usr/libexec/hide-local-admins-gdm.py
+    /usr/libexec/hibernation-setup.sh /usr/libexec/hibernation-remove.sh
 systemctl enable \
     brew-setup.service \
     flathub-setup.service \
@@ -162,7 +161,6 @@ systemctl enable \
     tailscaled.service \
     rpm-ostreed-automatic.timer \
     powertop-autotune.service \
-    hide-local-admins-gdm.service \
     gdm.service
 
 ### Cleanup ###################################################################
