@@ -129,6 +129,25 @@ before sssd starts, which also covers the case where `/var/lib/sss` content is m
 after `ipa-client-install --uninstall` followed by a re-enroll) without depending on the sssd
 package's install-time directory creation alone.
 
+### CI: native overlayfs storage driver, buildah invoked directly
+
+`.github/workflows/build.yml` writes a `driver = "overlay"` (no `mount_program`) storage.conf
+and removes any `fuse-overlayfs` binary from `PATH` before building, then calls `buildah bud`
+directly instead of `redhat-actions/buildah-build`. GitHub's `ubuntu-latest` runners can
+default container storage to `fuse-overlayfs`, which doesn't support atomic `rename()` the
+way the kernel's native overlayfs does — fine for most builds, but on this image, job-log
+timestamp analysis across several builds found the actual `build.sh` work (RPM Fusion, the
+~200-package `dnf install`, Homebrew, cleanup) finishes in under 3 minutes, while the buildah
+commit that writes the final image afterward silently took 19–30 minutes (80%+ of total build
+time) — consistent with fuse-overlayfs falling back to a slow, non-atomic copy instead of an
+atomic rename for a layer this large. `redhat-actions/buildah-build` can't be pointed at the
+native driver even via `CONTAINERS_STORAGE_CONF`: it unconditionally re-injects
+`overlay.mount_program=<fuse-overlayfs path>` whenever it finds that binary on `PATH`, with no
+opt-out — so calling `buildah bud` directly is the only way to make the storage config
+actually stick. This is the same root cause (and fix) documented in
+[personalcyber/bluefin-freeipa](https://github.com/personalcyber/bluefin-freeipa), a sibling
+image, where it cut build time roughly 3x.
+
 ### Chromebook hardware support (experimental, unverified on real hardware)
 
 `build.sh` layers Chromebook-specific fixes ported from a sibling project (bluefin-freeipa),
