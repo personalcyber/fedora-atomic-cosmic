@@ -61,20 +61,39 @@ Three pieces compose the image, wired together by `Containerfile`:
 
 Fedora Atomic images ship `/root -> /var/roothome` and `/home -> /var/home` as symlinks whose
 *targets* don't exist until first boot. Anything in `build_files/build.sh` that touches
-`$HOME` (Homebrew's installer writes to `$HOME/.cache`) will fail with a confusing
-`mkdir: cannot create directory '/root': File exists` unless the target directory is
-pre-created first (see `mkdir -p /var/roothome` / `mkdir -p /var/home` near the top of
-`build.sh`). If you add another tool that writes under `$HOME` or `~`, this bites again.
+`$HOME` will fail with a confusing `mkdir: cannot create directory '/root': File exists`
+unless the target directory is pre-created first (`mkdir -p /var/roothome` /
+`mkdir -p /var/home`). Nothing in `build.sh` currently touches `$HOME` — Homebrew's install
+moved to first boot (see below), where `/var/home` is already populated — but if you add a
+build-time tool that writes under `$HOME` or `~`, this bites again and that `mkdir -p` needs
+to come back.
 
-### Homebrew: build-time install, first-boot unpack
+### Homebrew: shared-group permissions, first-boot install
 
-Homebrew can't live in the read-only `/usr` tree, so `build.sh` installs it during the build,
-tars the prefix into `/usr/share/homebrew.tar.zst`, then deletes the live copy. The systemd
-oneshot `brew-setup.service` (unit in `system_files/usr/lib/systemd/system/`, script in
-`system_files/usr/libexec/brew-setup.sh`) unpacks that tarball into `/var/home/linuxbrew` on
-first boot and `chown`s it to UID 1000 (the primary/first-created user) — Homebrew requires a
-single owning user. `/etc/profile.d/brew.sh` and the fish equivalent put `brew` on every
-user's `PATH` regardless of who owns the prefix.
+Homebrew can't live in the read-only `/usr` tree, and installing its (thousands of files)
+tree into `/var` at build time bought nothing — `ostree container commit` doesn't include
+`/var` (see below), so it'd be rebuilt from scratch every CI run for no benefit to an
+already-deployed machine's untouched `/var`. Instead:
+
+- **Build time**: `build.sh` runs `systemd-sysusers` against
+  `system_files/usr/lib/sysusers.d/homebrew.conf`, which declares the `linuxbrew` user (UID
+  950) and `brew` group (GID 951) with pinned IDs. Pinning matters because `/etc/passwd`/
+  `/etc/group` *are* part of the ostree commit and go through a three-way merge on upgrade —
+  an unpinned ID could get reallocated differently across builds and silently orphan
+  already-deployed files that baked in the old numeric UID.
+- **First boot (and every boot after)**: `brew-setup.service` (unit in
+  `system_files/usr/lib/systemd/system/`, script in `system_files/usr/libexec/brew-setup.sh`)
+  installs Homebrew into `/home/linuxbrew/.linuxbrew` (privilege-dropped to the `linuxbrew`
+  user via `setpriv`) if it isn't there yet, then unconditionally re-normalizes the prefix to
+  be group-owned by `brew`, with setgid directories and a default ACL
+  (`setfacl -d -m g:brew:rwx`) so every later `brew install`/`brew update` by any `brew`-group
+  member keeps creating group-writable files regardless of that user's umask — group +
+  setgid alone isn't enough; Fedora's default umask 022 strips group-write off newly created
+  files even under a setgid directory.
+- **Granting install rights**: `ujust enable-brew-install` adds the invoking user (local or
+  FreeIPA domain) to the `brew` group. Any user, in the group or not, can already run
+  installed binaries — `/etc/profile.d/brew.sh` and the fish equivalent put `brew`'s `bin` on
+  every user's `PATH` unconditionally.
 
 ### `/etc` vs `/var`: only one of them survives the build
 

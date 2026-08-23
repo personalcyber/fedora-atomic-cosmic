@@ -31,19 +31,32 @@ ipa-enroll:
 ipa-unenroll:
     sudo ipa-client-install --uninstall
 
-# Show whether Homebrew has been unpacked and who owns it
+# Show whether Homebrew is installed and who can install packages
 brew-status:
     #!/usr/bin/bash
     set -euo pipefail
-    if [ -x /var/home/linuxbrew/.linuxbrew/bin/brew ]; then
-        echo "Homebrew is installed, owned by: $(stat -c '%U' /var/home/linuxbrew)"
+    if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+        echo "Homebrew is installed, group: $(stat -c '%G' /home/linuxbrew/.linuxbrew)"
+        echo "Members of the 'brew' group can run 'brew install'; run 'ujust enable-brew-install' to join."
     else
-        echo "Homebrew has not been unpacked yet (brew-setup.service runs at first boot)"
+        echo "Homebrew has not been installed yet (brew-setup.service installs it at first boot with network)"
     fi
 
-# Re-run the Homebrew first-boot unpack, e.g. after a home directory wipe
+# Re-run the Homebrew first-boot install and permission fixup
 brew-resync:
     sudo /usr/libexec/brew-setup.sh
+
+# Grant the current user (local or FreeIPA domain) write access to install Homebrew packages
+enable-brew-install:
+    #!/usr/bin/bash
+    set -euo pipefail
+    if id -nG "${USER}" | grep -qw brew; then
+        echo "${USER} is already in the 'brew' group."
+    else
+        sudo usermod -aG brew "${USER}"
+        echo "${USER} added to the 'brew' group."
+    fi
+    echo "Log out and back in (or run 'newgrp brew') for the change to take effect."
 
 # Create and enter a distrobox container: ujust distrobox-create NAME IMAGE
 distrobox-create name image:

@@ -3,12 +3,6 @@
 # Runs inside the container build on top of quay.io/fedora-ostree-desktops/cosmic-atomic.
 set -euxo pipefail
 
-# On Fedora Atomic, /root and /home are symlinks into /var (roothome, home),
-# which only get populated at first boot. Create the roothome target now so
-# tools that write under $HOME (e.g. the Homebrew installer's cache dir)
-# don't choke on a dangling symlink during the build.
-mkdir -p /var/roothome
-
 ### RPM Fusion ##################################################################
 # Free + nonfree repos for patent-encumbered codecs and hardware video accel
 # drivers - the single most common manual step on any Fedora desktop.
@@ -48,7 +42,13 @@ dnf -y copr enable atim/starship
 # - freeipa-client / krb5-workstation / oddjob-mkhomedir: FreeIPA enrollment
 #   support (run `ipa-client-install --mkhomedir` on a deployed machine)
 # - distrobox: mutable container distros for every user
-# - git-core / zstd: needed to install and package Homebrew below
+# - git-core: Homebrew's own git-based tap/update mechanism needs it at
+#   runtime (`brew update`)
+# - acl: provides setfacl/getfacl, used by brew-setup.sh's first-boot
+#   Homebrew install to set a default ACL on the shared Homebrew prefix -
+#   see the comment above the setfacl call there for why that's needed on
+#   top of the group/setgid bits, and needed for every 'brew' group member
+#   regardless of that user's umask.
 # - ffmpeg / mesa-va-drivers-freeworld: full RPM Fusion codec + hardware
 #   video accel (replaces the patent-limited *-free builds shipped by
 #   default; there's no separate freeworld VDPAU package on Fedora 44)
@@ -88,7 +88,7 @@ dnf -y install --allowerasing \
     krb5-workstation \
     oddjob-mkhomedir \
     git-core \
-    zstd \
+    acl \
     ffmpeg \
     mesa-va-drivers-freeworld \
     intel-media-driver \
@@ -113,19 +113,42 @@ dnf -y install --allowerasing \
     powertop \
     gdm
 
-### Homebrew ##################################################################
-# Homebrew cannot live in the immutable /usr tree, so install it at build
-# time, pack the prefix into a tarball shipped in /usr/share, and let
-# brew-setup.service unpack it into /var/home/linuxbrew on first boot.
-export HOMEBREW_NO_ANALYTICS=1
-mkdir -p /var/home
-# The Homebrew installer refuses to run as root unless it detects a container.
-touch /.dockerenv
-curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh -o /tmp/brew-install.sh
-chmod +x /tmp/brew-install.sh
-NONINTERACTIVE=1 /tmp/brew-install.sh
-tar --zstd -cf /usr/share/homebrew.tar.zst -C /var/home linuxbrew
-rm -rf /.dockerenv /tmp/brew-install.sh /var/home/linuxbrew
+### Homebrew ###################################################################
+# Homebrew is installed to /home/linuxbrew/.linuxbrew (the standard Linux
+# prefix). In a bootc deployment, /home is a symlink to /var/home.
+#
+# The account is created here, at build time, so /etc/passwd/group ship with
+# it on every image. The actual Homebrew installation, though, is deferred
+# to a first-boot systemd unit (brew-setup.service) instead of running
+# here: ostree only seeds /var from the image on a machine's very first
+# deployment, and leaves an already-provisioned machine's /var alone on
+# every later bootc upgrade. Installing the (thousands of files) Homebrew
+# tree into /var at build time meant CI rebuilt it from scratch every day
+# for no benefit to any already-deployed machine, and even a brand-new
+# machine's baked-in copy is immediately superseded by Homebrew's own
+# `brew update` anyway. See brew-setup.sh/.service for the actual install
+# logic.
+#
+# The 'brew' group grants write access to the installation. Local users and
+# FreeIPA domain users added to this group (via `ujust enable-brew-install`)
+# can run 'brew install'. Users not in the group can still run any package
+# that is already installed.
+#
+# The linuxbrew user/brew group are declared via systemd-sysusers rather
+# than useradd/groupadd, with pinned UID/GID (950/951), instead of letting
+# useradd/groupadd allocate whatever system ID happens to be free that day.
+# /etc/passwd and /etc/group ARE part of bootc's three-way /etc merge on
+# upgrade (unlike /var — see below), so if two builds of this image
+# allocate a different UID for the same username (a real risk across daily
+# rebuilds, since the free-ID choice depends on whatever other system
+# accounts exist in that day's build), the merge applies that UID change to
+# already-deployed machines. The on-disk files under /var/home/linuxbrew
+# (seeded once, at first install, with the numeric UID baked into their
+# inodes) don't get renumbered to match, so the account silently stops
+# owning its own files. A fixed UID/GID makes every build produce
+# byte-identical passwd/group entries for this account, so there's never a
+# diff for the merge to apply.
+systemd-sysusers /usr/lib/sysusers.d/homebrew.conf
 
 ### Flatpak ####################################################################
 # Deliberately NOT `flatpak remote-add` here: unlike /etc, /var is excluded

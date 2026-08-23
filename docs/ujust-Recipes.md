@@ -18,8 +18,9 @@ ujust <recipe> --help # some recipes print usage
 | `clean-system` | Removes old rpm-ostree deployments, unused podman images, and unused flatpak runtimes |
 | `ipa-enroll` | Prompts for an IPA domain/server, runs `ipa-client-install --mkhomedir`, enables SSSD enumeration, and restarts affected services |
 | `ipa-unenroll` | Removes this machine from its FreeIPA domain |
-| `brew-status` | Shows whether Homebrew has been unpacked and who owns it |
-| `brew-resync` | Re-runs the Homebrew first-boot unpack (e.g. after a home directory wipe) |
+| `brew-status` | Shows whether Homebrew is installed and which group can install packages |
+| `brew-resync` | Re-runs the Homebrew first-boot install and permission fixup (e.g. after a home directory wipe) |
+| `enable-brew-install` | Adds the current user (local or FreeIPA domain) to the `brew` group, granting `brew install` rights |
 | `distrobox-create NAME IMAGE` | Creates and enters a distrobox container |
 | `toggle-tailscale` | Enables/disables the Tailscale VPN mesh client |
 | `toggle-login-manager` | Switches between `cosmic-greeter` (default) and GDM; warns before switching to `cosmic-greeter` due to the known FreeIPA/AD login bug |
