@@ -11,14 +11,14 @@
 With `bootc` (Fedora 40+):
 
 ```bash
-sudo bootc switch ghcr.io/nativetexan70/fedora-atomic-cosmic:latest
+sudo bootc switch ghcr.io/personalcyber/fedora-atomic-cosmic:latest
 sudo reboot
 ```
 
 With `rpm-ostree` (older systems):
 
 ```bash
-sudo rpm-ostree rebase ostree-unverified-registry:ghcr.io/nativetexan70/fedora-atomic-cosmic:latest
+sudo rpm-ostree rebase ostree-unverified-registry:ghcr.io/personalcyber/fedora-atomic-cosmic:latest
 sudo reboot
 ```
 

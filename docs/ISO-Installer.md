@@ -14,7 +14,7 @@ sudo podman run --rm -it --privileged --pull=newer \
     quay.io/centos-bootc/bootc-image-builder:latest \
     --type iso \
     --rootfs ext4 \
-    ghcr.io/nativetexan70/fedora-atomic-cosmic:latest
+    ghcr.io/personalcyber/fedora-atomic-cosmic:latest
 ```
 
 The resulting `install.iso` lands in `./output/bootiso/`. `--rootfs ext4` is required — this
@@ -51,7 +51,7 @@ sudo podman run --rm -it --privileged --pull=newer \
     quay.io/centos-bootc/bootc-image-builder:latest \
     --type anaconda-iso \
     --rootfs ext4 \
-    ghcr.io/nativetexan70/fedora-atomic-cosmic:latest
+    ghcr.io/personalcyber/fedora-atomic-cosmic:latest
 ```
 
 `config.toml` example (wipes disk, sets up LVM, DHCP networking):
