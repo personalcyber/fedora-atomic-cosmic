@@ -138,6 +138,56 @@ before sssd starts, which also covers the case where `/var/lib/sss` content is m
 after `ipa-client-install --uninstall` followed by a re-enroll) without depending on the sssd
 package's install-time directory creation alone.
 
+### CI: native overlayfs storage driver, buildah invoked directly
+
+`.github/workflows/build.yml` writes a `driver = "overlay"` (no `mount_program`) storage.conf
+and removes any `fuse-overlayfs` binary from `PATH` before building, then calls `buildah bud`
+directly instead of `redhat-actions/buildah-build`. GitHub's `ubuntu-latest` runners can
+default container storage to `fuse-overlayfs`, which doesn't support atomic `rename()` the
+way the kernel's native overlayfs does — fine for most builds, but on this image, job-log
+timestamp analysis across several builds found the actual `build.sh` work (RPM Fusion, the
+~200-package `dnf install`, Homebrew, cleanup) finishes in under 3 minutes, while the buildah
+commit that writes the final image afterward silently took 19–30 minutes (80%+ of total build
+time) — consistent with fuse-overlayfs falling back to a slow, non-atomic copy instead of an
+atomic rename for a layer this large. `redhat-actions/buildah-build` can't be pointed at the
+native driver even via `CONTAINERS_STORAGE_CONF`: it unconditionally re-injects
+`overlay.mount_program=<fuse-overlayfs path>` whenever it finds that binary on `PATH`, with no
+opt-out — so calling `buildah bud` directly is the only way to make the storage config
+actually stick. This is the same root cause (and fix) documented in
+[personalcyber/bluefin-freeipa](https://github.com/personalcyber/bluefin-freeipa), a sibling
+image, where it cut build time roughly 3x.
+
+### Chromebook hardware support (experimental, unverified on real hardware)
+
+`build.sh` layers Chromebook-specific fixes ported from a sibling project (bluefin-freeipa),
+where they were hardware-tested — here they are **not** confirmed working on real hardware,
+only that the build produces a valid image. Two pieces:
+
+- **SOF/SoundWire audio**: Tiger Lake-class Chromebook boards (e.g. Google's Volteer family)
+  drive audio only through Intel's SOF DSP over SoundWire, with no conventional HD-Audio codec.
+  `build.sh` installs `alsa-sof-firmware` + `alsa-ucm` and layers the community
+  [alsa-ucm-conf-cros](https://github.com/WeirdTreeThing/alsa-ucm-conf-cros) UCM profile overlay
+  (fetched at build time from its `standalone` branch — its only/default branch, not `main`) on
+  top of `/usr/share/alsa/ucm2/`. Even with everything OS-side correct, SOF still can't
+  initialize if Intel ME is disabled in firmware (the DSP ROM authenticates through a CSE
+  handshake) — that's a firmware limitation, not something fixable here; see README's
+  "No sound on Chromebook hardware" section.
+- **Chromebook keyboard input source**: registers a selectable "English (Chromebook)" XKB
+  variant of `us` (appending an `xkb_symbols "chromebook"` block to the RPM-owned
+  `/usr/share/X11/xkb/symbols/us`, and a matching `<variant>` entry to xkeyboard-config's
+  `evdev.extras.xml`/`base.extras.xml` via plain-text insertion, not an XML-tree rewrite, to
+  avoid reformatting or dropping the DOCTYPE from files this repo doesn't own). Adds
+  ChromeOS-style Home/End/PageUp/PageDown/Delete nav combos on Right Alt (`level3(ralt_switch)`
+  is included explicitly — `us(basic)` alone doesn't wire Right Alt to `ISO_Level3_Shift`).
+  **Deliberately does not port** the sibling project's Search+Esc "task manager" keybinding: it
+  depended on a dconf default for GNOME's `org.gnome.settings-daemon` media-keys plugin, which
+  has no equivalent in this image's COSMIC session (COSMIC uses its own compositor/settings
+  mechanism, not dconf/gsettings, for shortcuts) — porting it as-is would have shipped a
+  silent no-op. The XKB variant here also omits the `<ESC>` → `XF86TaskPane` level-3 override
+  that the keybinding would have consumed, since it'd otherwise be dead weight. If you add a
+  COSMIC-native shortcut for this later, both pieces (the `<ESC>` override and the shortcut
+  itself) need to go back in together.
+
 ### `ujust` recipes
 
 `system_files/usr/share/ublue-os/just/60-custom.just` is the one file that matters for
