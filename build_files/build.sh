@@ -78,6 +78,9 @@ dnf -y copr enable atim/starship
 #   SoundWire/SOF audio support" below) - alsa-ucm is the alsa-lib
 #   subpackage that actually provides /usr/share/alsa/ucm2, not a package
 #   literally named alsa-ucm-conf
+# - powertop: provides the --auto-tune power-saving profile applied at
+#   every boot by powertop-autotune.service (see below); its tuning
+#   targets volatile kernel/sysfs state that doesn't persist across boots
 dnf -y install --allowerasing \
     distrobox \
     ublue-os-just \
@@ -107,6 +110,7 @@ dnf -y install --allowerasing \
     policycoreutils-python-utils \
     alsa-sof-firmware \
     alsa-ucm \
+    powertop \
     gdm
 
 ### Homebrew ##################################################################
@@ -312,6 +316,7 @@ systemctl enable \
     cups-browsed.service \
     tailscaled.service \
     rpm-ostreed-automatic.timer \
+    powertop-autotune.service \
     gdm.service
 
 ### Cleanup ###################################################################
