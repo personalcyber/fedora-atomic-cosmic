@@ -17,6 +17,7 @@ based on the official **Fedora COSMIC Atomic** desktop, with:
 - **Developer defaults** — JetBrains Mono / Fira Code fonts, `init.defaultBranch = main` in `/etc/gitconfig`, and SSH keepalive tuning in `/etc/ssh/ssh_config.d/`
 - **Decorative terminal** — Starship prompt, `eza`/`bat` as `ls`/`cat` replacements, and a `fastfetch` banner on shell open, wired up for every user (bash, zsh, and fish) in interactive shells only
 - **Hibernation support** — `ujust setup-hibernation` creates a swapfile, labels it for SELinux, and sets the `resume=`/`resume_offset=` kernel arguments (per-machine state, so it can't be baked into the image); `ujust toggle-suspend-then-hibernate` adds hibernate-after-90-minutes-asleep as a power-saving mode (see `docs/Hibernation.md`)
+- **Power saving** — `powertop-autotune.service` reapplies `powertop`'s recommended auto-tune profile on every boot (its tuning targets volatile kernel/sysfs state that doesn't persist across reboots)
 - **`ujust` recipes** — `ujust`/`ugum` (from the [`ublue-os/packages`](https://copr.fedorainfracloud.org/coprs/ublue-os/packages/) COPR) plus a custom recipe set for this image (see below)
 
 The image is built weekly (and on every push to `main`) by GitHub Actions and published to GHCR.

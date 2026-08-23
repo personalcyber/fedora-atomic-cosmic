@@ -116,6 +116,19 @@ it, reverting to `cosmic-greeter` means re-enabling `cosmic-greeter.service` +
 `cosmic-greeter-daemon.service` and disabling `gdm.service`; don't do that without confirming
 the fix actually landed.
 
+### FreeIPA/sssd `/var` state via tmpfiles.d
+
+`system_files/usr/lib/tmpfiles.d/freeipa-var-state.conf` declares sssd's runtime/cache
+directories (`/var/lib/sss/db`, `/var/lib/sss/pipes/private`, `/var/lib/sss/keytabs`,
+`/var/log/sssd`) and certmonger/freeipa-client's own state directories
+(`/var/lib/certmonger/*`, `/var/lib/ipa-client/*`) via `systemd-tmpfiles` instead of leaving
+them entirely to whatever the sssd/certmonger/freeipa-client RPMs' own `%install` happens to
+create. Per the "`/etc` vs `/var`" note above, none of this is baked into the image at build
+time regardless — `systemd-tmpfiles-setup.service` (re)creates these paths on every boot,
+before sssd starts, which also covers the case where `/var/lib/sss` content is missing (e.g.
+after `ipa-client-install --uninstall` followed by a re-enroll) without depending on the sssd
+package's install-time directory creation alone.
+
 ### `ujust` recipes
 
 `system_files/usr/share/ublue-os/just/60-custom.just` is the one file that matters for
