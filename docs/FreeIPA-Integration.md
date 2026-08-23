@@ -13,8 +13,9 @@ ujust ipa-enroll
 ```
 
 This prompts for your IPA domain and (optionally) a specific server, runs
-`ipa-client-install --mkhomedir`, enables SSSD enumeration in `sssd.conf` (useful if you plan
-to use `cosmic-greeter` — not required with GDM), then restarts the affected services.
+`ipa-client-install --mkhomedir`, enables SSSD enumeration in `sssd.conf` (useful for
+`cosmic-greeter`, this image's default login manager — not required with GDM), then restarts
+the affected services.
 
 To enroll manually:
 
@@ -29,25 +30,31 @@ memory. A reboot may still be needed occasionally.
 
 ## IPA accounts at the login screen
 
-With GDM (this image's default login manager), you don't need IPA accounts to appear in a
-list — GDM accepts any typed username and forwards it to PAM/SSSD. Just type the IPA username
-at the login screen.
-
-If you switch to `cosmic-greeter` via `ujust toggle-login-manager`, IPA accounts won't appear
-in the greeter by default because SSSD disables enumeration for IPA/AD domains. Enable it:
+This image's default login manager, `cosmic-greeter`, has a confirmed upstream bug where a
+manually-typed domain username never reaches PAM/SSSD (see `README.md`'s "Why not
+cosmic-greeter by default?" section) — and separately, IPA accounts won't appear in
+`cosmic-greeter`'s own list by default because SSSD disables enumeration for IPA/AD domains.
+Enable enumeration so accounts are at least selectable in the list:
 
 ```bash
 sudo sed -i "/^\[domain\/YOUR.DOMAIN\]/a enumerate = True" /etc/sssd/sssd.conf
 sudo systemctl restart sssd
 ```
 
-`ujust ipa-enroll` sets this automatically. For large corporate directories, skip enumeration
-and use GDM instead.
+`ujust ipa-enroll` sets this automatically. If login still fails (or for large corporate
+directories, where you may not want enumeration's replication load at all), switch to GDM
+instead:
+
+```bash
+ujust toggle-login-manager
+```
+
+GDM accepts any typed username and forwards it to PAM/SSSD directly — no enumeration needed.
 
 ## UID range note
 
 FreeIPA sometimes auto-assigns UID ranges in the billions to avoid cross-domain collisions. If
-accounts are enrolled but won't show in a greeter (not GDM), check:
+accounts are enrolled but won't show in a greeter, check:
 
 ```bash
 ipa idrange-show

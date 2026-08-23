@@ -67,12 +67,12 @@ dnf -y copr enable atim/starship
 # - policycoreutils-python-utils: semanage, used by `ujust setup-hibernation`
 #   to persistently label the hibernation swapfile swapfile_t (systemd's
 #   boot-time swapon is denied by SELinux on the default var_t label)
-# - gdm: replaces cosmic-greeter as the login manager (see the "Login
-#   manager" section below) - cosmic-greeter has a confirmed upstream bug
-#   where it never submits a manually-typed username to PAM/SSSD at all,
-#   silently launching a session for the wrong local account instead
-#   (https://github.com/pop-os/cosmic-greeter/issues/376), which breaks
-#   FreeIPA/AD login entirely
+# - gdm: NOT enabled by default (cosmic-greeter, the base image's default
+#   login manager, is used instead - see below), but still installed so
+#   `ujust toggle-login-manager` can switch to it without a network fetch.
+#   GDM correctly hands manually-typed domain usernames to PAM/SSSD, unlike
+#   cosmic-greeter (https://github.com/pop-os/cosmic-greeter/issues/376) -
+#   FreeIPA/AD users hitting that bug can switch to GDM as a workaround.
 # - alsa-sof-firmware / alsa-ucm: SOF DSP firmware and the ALSA UCM profile
 #   database, needed for Chromebook SoundWire/SOF audio (see "Chromebook
 #   SoundWire/SOF audio support" below) - alsa-ucm is the alsa-lib
@@ -143,16 +143,21 @@ rm -rf /.dockerenv /tmp/brew-install.sh /var/home/linuxbrew
 # the profile an actual desktop machine wants.
 firewall-offline-cmd --set-default-zone=FedoraWorkstation
 
-### Login manager: GDM instead of cosmic-greeter ###############################
-# The base image defaults to cosmic-greeter, but it has a confirmed upstream
-# bug breaking FreeIPA/AD login (see the package list comment above for the
-# issue link). GDM correctly hands manually-typed domain usernames to
-# PAM/SSSD, and still lets you pick the COSMIC session from its own session
-# switcher - `systemctl enable gdm.service` retargets the display-manager.service
-# alias, so cosmic-greeter no longer needs to be running to be inactive, but
-# disable it explicitly for clarity and to stop cosmic-greeter-daemon
-# starting alongside it.
-systemctl disable cosmic-greeter.service cosmic-greeter-daemon.service || true
+### Login manager: cosmic-greeter (base image default) ########################
+# cosmic-greeter has a confirmed upstream bug where a manually-typed domain
+# (FreeIPA/AD) username never reaches PAM/SSSD at all - it silently opens a
+# session for a different local account instead
+# (https://github.com/pop-os/cosmic-greeter/issues/376). This image ships
+# gdm (installed above) as an opt-in workaround via `ujust
+# toggle-login-manager` for anyone hitting that bug, but keeps
+# cosmic-greeter as the default - it's the base image's native greeter and
+# the bug only affects manually-typed domain usernames, not local accounts.
+# Installing the gdm package could in principle retarget the
+# display-manager.service alias via its own systemd preset/scriptlet -
+# disable it and re-enable cosmic-greeter explicitly so the default doesn't
+# silently depend on package-install ordering or preset policy.
+systemctl disable gdm.service || true
+systemctl enable cosmic-greeter.service cosmic-greeter-daemon.service
 
 ### Chromebook SoundWire/SOF audio support (e.g. Tiger Lake "Volteer" boards) ##
 #
@@ -316,8 +321,7 @@ systemctl enable \
     cups-browsed.service \
     tailscaled.service \
     rpm-ostreed-automatic.timer \
-    powertop-autotune.service \
-    gdm.service
+    powertop-autotune.service
 
 ### Cleanup ###################################################################
 dnf clean all

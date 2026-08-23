@@ -102,19 +102,28 @@ state lives, not just whether it has a config file that looks build-time-safe:
   first-boot service into a
   build-time `RUN` command, check whether the tool's state lives under `/var` first.
 
-### GDM, not cosmic-greeter
+### cosmic-greeter stays the default login manager; GDM is an installed fallback
 
-The base image's default login manager, `cosmic-greeter`, is deliberately disabled in
-`build.sh` in favor of `gdm`. This isn't a preference — `cosmic-greeter` has a confirmed
-upstream bug ([pop-os/cosmic-greeter#376](https://github.com/pop-os/cosmic-greeter/issues/376))
-where a manually-typed domain (FreeIPA/AD) username never reaches PAM/SSSD at all; it silently
-opens a session for a different local account with no error. Verified via a live
+`cosmic-greeter`, the base image's default login manager, has a confirmed upstream bug
+([pop-os/cosmic-greeter#376](https://github.com/pop-os/cosmic-greeter/issues/376)) where a
+manually-typed domain (FreeIPA/AD) username never reaches PAM/SSSD at all; it silently opens
+a session for a different local account with no error. Verified via a live
 `journalctl -u cosmic-greeter -u cosmic-greeter-daemon` capture during a failed login: no
 `pam_sss` line anywhere. SSSD config (enumeration, HBAC) was checked and ruled out first —
-this is a client-side defect, not something fixable from this repo's config. If upstream fixes
-it, reverting to `cosmic-greeter` means re-enabling `cosmic-greeter.service` +
-`cosmic-greeter-daemon.service` and disabling `gdm.service`; don't do that without confirming
-the fix actually landed.
+this is a client-side defect, not something fixable from this repo's config.
+
+An earlier version of this repo made `gdm` the default to work around this. That's been
+reverted: `build.sh` still installs `gdm` (so `ujust toggle-login-manager` can switch to it
+without a network fetch) and explicitly disables `gdm.service` + re-enables
+`cosmic-greeter.service`/`cosmic-greeter-daemon.service` at build time — defensively, since
+installing the `gdm` RPM could in principle retarget the `display-manager.service` alias via
+its own systemd preset/scriptlet, and the repo's own engineering culture (see comments
+throughout `build.sh`) favors an explicit state over depending on package-install ordering.
+The bug is specifically about *manually-typed* domain usernames; it doesn't affect local
+accounts or (per the "IPA accounts at the login screen" README section) necessarily an
+enumerated/clickable account. If you need `gdm` back as the default, flip the
+`systemctl disable gdm.service` / `systemctl enable cosmic-greeter...` calls in `build.sh`'s
+"Login manager" section.
 
 ### FreeIPA/sssd `/var` state via tmpfiles.d
 
