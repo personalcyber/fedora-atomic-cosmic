@@ -36,7 +36,7 @@ produce directly.
 CI (`.github/workflows/build.yml`) builds on every push to `main`, on PRs (build-only, no
 push), weekly (Monday 05:20 UTC, to pick up upstream base-image/package updates), and on
 manual dispatch. It pushes `latest`, `44`, and a date tag to
-`ghcr.io/nativetexan70/fedora-atomic-cosmic` on non-PR events.
+`ghcr.io/personalcyber/fedora-atomic-cosmic` on non-PR events.
 
 There is no local dry-run of the full GitHub Actions build; the fastest real feedback loop is
 pushing to a branch/PR and reading the Actions log, since RPM/COPR resolution failures only

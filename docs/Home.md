@@ -51,7 +51,7 @@ daily-driver desktop use.
 ## Registry
 
 ```
-ghcr.io/nativetexan70/fedora-atomic-cosmic:latest
+ghcr.io/personalcyber/fedora-atomic-cosmic:latest
 ```
 
 Built weekly (Monday 05:20 UTC) and on every push to `main`.
