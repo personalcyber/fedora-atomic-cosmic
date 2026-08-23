@@ -73,6 +73,9 @@ dnf -y copr enable atim/starship
 #   GDM correctly hands manually-typed domain usernames to PAM/SSSD, unlike
 #   cosmic-greeter (https://github.com/pop-os/cosmic-greeter/issues/376) -
 #   FreeIPA/AD users hitting that bug can switch to GDM as a workaround.
+# - powertop: provides the --auto-tune power-saving profile applied at
+#   every boot by powertop-autotune.service (see below); its tuning
+#   targets volatile kernel/sysfs state that doesn't persist across boots
 dnf -y install --allowerasing \
     distrobox \
     ublue-os-just \
@@ -100,6 +103,7 @@ dnf -y install --allowerasing \
     bat \
     fastfetch \
     policycoreutils-python-utils \
+    powertop \
     gdm
 
 ### Homebrew ##################################################################
@@ -160,7 +164,8 @@ systemctl enable \
     cups.service \
     cups-browsed.service \
     tailscaled.service \
-    rpm-ostreed-automatic.timer
+    rpm-ostreed-automatic.timer \
+    powertop-autotune.service
 
 ### Cleanup ###################################################################
 dnf clean all

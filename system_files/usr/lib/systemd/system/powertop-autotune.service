@@ -1,0 +1,14 @@
+[Unit]
+Description=Apply powertop's recommended power-saving auto-tune profile
+Documentation=man:powertop(8)
+# powertop's tuning targets volatile kernel/sysfs state (runtime PM,
+# USB autosuspend, etc.) that doesn't persist across reboots, so this
+# has to reapply on every boot rather than running once.
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/powertop --auto-tune
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
