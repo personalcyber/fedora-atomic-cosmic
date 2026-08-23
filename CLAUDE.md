@@ -116,6 +116,34 @@ it, reverting to `cosmic-greeter` means re-enabling `cosmic-greeter.service` +
 `cosmic-greeter-daemon.service` and disabling `gdm.service`; don't do that without confirming
 the fix actually landed.
 
+GDM otherwise shows every account that's ever logged in once (AccountsService populates its
+list lazily as each account, local or domain, actually logs in), which would include this
+image's one local sudo/wheel fallback account alongside FreeIPA/AD accounts. There's no
+supported way to reclassify an already-created account as hidden after the fact (AccountsService's
+`SystemAccount` D-Bus property is read-only), and the account's username isn't knowable at
+image-build time (it's created later by Anaconda kickstart or `gnome-initial-setup`, with a
+name the user picks) — so `hide-local-admins-gdm.service` runs `hide-local-admins-gdm.py` on
+every boot (`Before=display-manager.service`) instead: it scans `/etc/passwd` directly for
+local (genuinely local — domain users are resolved through NSS and never appear as `/etc/passwd`
+lines) `UID >= 1000` accounts in the `wheel` group, and writes the result to GDM's `[greeter]
+Exclude=` list in `/etc/gdm/custom.conf` (the one mechanism `accounts-daemon` supports for
+this — confirmed via the literal `/etc/gdm/custom.conf` path string in the installed
+`accounts-daemon` binary itself). Idempotent: it skips the write and the `accounts-daemon`
+restart if the computed list hasn't changed since last boot.
+
+### FreeIPA/sssd `/var` state via tmpfiles.d
+
+`system_files/usr/lib/tmpfiles.d/freeipa-var-state.conf` declares sssd's runtime/cache
+directories (`/var/lib/sss/db`, `/var/lib/sss/pipes/private`, `/var/lib/sss/keytabs`,
+`/var/log/sssd`) and certmonger/freeipa-client's own state directories
+(`/var/lib/certmonger/*`, `/var/lib/ipa-client/*`) via `systemd-tmpfiles` instead of leaving
+them entirely to whatever the sssd/certmonger/freeipa-client RPMs' own `%install` happens to
+create. Per the "`/etc` vs `/var`" note above, none of this is baked into the image at build
+time regardless — `systemd-tmpfiles-setup.service` (re)creates these paths on every boot,
+before sssd starts, which also covers the case where `/var/lib/sss` content is missing (e.g.
+after `ipa-client-install --uninstall` followed by a re-enroll) without depending on the sssd
+package's install-time directory creation alone.
+
 ### `ujust` recipes
 
 `system_files/usr/share/ublue-os/just/60-custom.just` is the one file that matters for

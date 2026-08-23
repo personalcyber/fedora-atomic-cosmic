@@ -17,6 +17,7 @@ based on the official **Fedora COSMIC Atomic** desktop, with:
 - **Developer defaults** — JetBrains Mono / Fira Code fonts, `init.defaultBranch = main` in `/etc/gitconfig`, and SSH keepalive tuning in `/etc/ssh/ssh_config.d/`
 - **Decorative terminal** — Starship prompt, `eza`/`bat` as `ls`/`cat` replacements, and a `fastfetch` banner on shell open, wired up for every user (bash, zsh, and fish) in interactive shells only
 - **Hibernation support** — `ujust setup-hibernation` creates a swapfile, labels it for SELinux, and sets the `resume=`/`resume_offset=` kernel arguments (per-machine state, so it can't be baked into the image); `ujust toggle-suspend-then-hibernate` adds hibernate-after-90-minutes-asleep as a power-saving mode (see `docs/Hibernation.md`)
+- **Power saving** — `powertop-autotune.service` reapplies `powertop`'s recommended auto-tune profile on every boot (its tuning targets volatile kernel/sysfs state that doesn't persist across reboots)
 - **`ujust` recipes** — `ujust`/`ugum` (from the [`ublue-os/packages`](https://copr.fedorainfracloud.org/coprs/ublue-os/packages/) COPR) plus a custom recipe set for this image (see below)
 
 The image is built weekly (and on every push to `main`) by GitHub Actions and published to GHCR.
@@ -77,6 +78,8 @@ for token provisioning and troubleshooting.
 `cosmic-greeter` (COSMIC's own login manager) has a confirmed upstream bug affecting FreeIPA and Active Directory alike: manually typing a domain username that isn't in its enumerated list never actually gets submitted to PAM/SSSD for authentication at all — it silently opens a session for a different local account instead, with no error shown. Verified via `journalctl -u cosmic-greeter -u cosmic-greeter-daemon` during a live failed attempt: no `pam_sss` invocation appears anywhere in the log. See [pop-os/cosmic-greeter#376](https://github.com/pop-os/cosmic-greeter/issues/376) — this is an upstream defect, not something fixable via `sssd.conf`, HBAC, or IPA configuration (both were checked and ruled out before concluding this).
 
 This image installs and enables `gdm` instead, which correctly authenticates manually-typed domain usernames. GDM's own session switcher still lists the COSMIC session — enrolling in IPA doesn't require giving up the COSMIC desktop, just its default greeter. If upstream fixes `cosmic-greeter`, this can be reverted.
+
+GDM's account list, like AccountsService generally, would otherwise also show this image's one local sudo/wheel fallback account alongside domain accounts once it's logged in at least once. `hide-local-admins-gdm.service` runs `hide-local-admins-gdm.py` on every boot to keep that account out of the greeter list (via GDM's `[greeter] Exclude=` mechanism in `/etc/gdm/custom.conf`) without hiding the whole account list or disabling the account itself — it's still usable via "Not listed?" or a TTY.
 
 ## Homebrew notes
 

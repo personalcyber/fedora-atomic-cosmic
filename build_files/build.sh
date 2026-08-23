@@ -73,6 +73,9 @@ dnf -y copr enable atim/starship
 #   silently launching a session for the wrong local account instead
 #   (https://github.com/pop-os/cosmic-greeter/issues/376), which breaks
 #   FreeIPA/AD login entirely
+# - powertop: provides the --auto-tune power-saving profile applied at
+#   every boot by powertop-autotune.service (see below); its tuning
+#   targets volatile kernel/sysfs state that doesn't persist across boots
 dnf -y install --allowerasing \
     distrobox \
     ublue-os-just \
@@ -100,6 +103,7 @@ dnf -y install --allowerasing \
     bat \
     fastfetch \
     policycoreutils-python-utils \
+    powertop \
     gdm
 
 ### Homebrew ##################################################################
@@ -145,7 +149,8 @@ systemctl disable cosmic-greeter.service cosmic-greeter-daemon.service || true
 
 ### Helper scripts and services ###############################################
 chmod 0755 /usr/libexec/brew-setup.sh /usr/libexec/flathub-setup.sh \
-    /usr/libexec/hibernation-setup.sh /usr/libexec/hibernation-remove.sh
+    /usr/libexec/hibernation-setup.sh /usr/libexec/hibernation-remove.sh \
+    /usr/libexec/hide-local-admins-gdm.py
 systemctl enable \
     brew-setup.service \
     flathub-setup.service \
@@ -156,6 +161,8 @@ systemctl enable \
     cups-browsed.service \
     tailscaled.service \
     rpm-ostreed-automatic.timer \
+    powertop-autotune.service \
+    hide-local-admins-gdm.service \
     gdm.service
 
 ### Cleanup ###################################################################
