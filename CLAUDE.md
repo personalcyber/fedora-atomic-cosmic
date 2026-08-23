@@ -148,6 +148,37 @@ actually stick. This is the same root cause (and fix) documented in
 [personalcyber/bluefin-freeipa](https://github.com/personalcyber/bluefin-freeipa), a sibling
 image, where it cut build time roughly 3x.
 
+### Chromebook hardware support (experimental, unverified on real hardware)
+
+`build.sh` layers Chromebook-specific fixes ported from a sibling project (bluefin-freeipa),
+where they were hardware-tested — here they are **not** confirmed working on real hardware,
+only that the build produces a valid image. Two pieces:
+
+- **SOF/SoundWire audio**: Tiger Lake-class Chromebook boards (e.g. Google's Volteer family)
+  drive audio only through Intel's SOF DSP over SoundWire, with no conventional HD-Audio codec.
+  `build.sh` installs `alsa-sof-firmware` + `alsa-ucm` and layers the community
+  [alsa-ucm-conf-cros](https://github.com/WeirdTreeThing/alsa-ucm-conf-cros) UCM profile overlay
+  (fetched at build time from its `standalone` branch — its only/default branch, not `main`) on
+  top of `/usr/share/alsa/ucm2/`. Even with everything OS-side correct, SOF still can't
+  initialize if Intel ME is disabled in firmware (the DSP ROM authenticates through a CSE
+  handshake) — that's a firmware limitation, not something fixable here; see README's
+  "No sound on Chromebook hardware" section.
+- **Chromebook keyboard input source**: registers a selectable "English (Chromebook)" XKB
+  variant of `us` (appending an `xkb_symbols "chromebook"` block to the RPM-owned
+  `/usr/share/X11/xkb/symbols/us`, and a matching `<variant>` entry to xkeyboard-config's
+  `evdev.extras.xml`/`base.extras.xml` via plain-text insertion, not an XML-tree rewrite, to
+  avoid reformatting or dropping the DOCTYPE from files this repo doesn't own). Adds
+  ChromeOS-style Home/End/PageUp/PageDown/Delete nav combos on Right Alt (`level3(ralt_switch)`
+  is included explicitly — `us(basic)` alone doesn't wire Right Alt to `ISO_Level3_Shift`).
+  **Deliberately does not port** the sibling project's Search+Esc "task manager" keybinding: it
+  depended on a dconf default for GNOME's `org.gnome.settings-daemon` media-keys plugin, which
+  has no equivalent in this image's COSMIC session (COSMIC uses its own compositor/settings
+  mechanism, not dconf/gsettings, for shortcuts) — porting it as-is would have shipped a
+  silent no-op. The XKB variant here also omits the `<ESC>` → `XF86TaskPane` level-3 override
+  that the keybinding would have consumed, since it'd otherwise be dead weight. If you add a
+  COSMIC-native shortcut for this later, both pieces (the `<ESC>` override and the shortcut
+  itself) need to go back in together.
+
 ### `ujust` recipes
 
 `system_files/usr/share/ublue-os/just/60-custom.just` is the one file that matters for

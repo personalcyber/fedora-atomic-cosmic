@@ -73,6 +73,11 @@ dnf -y copr enable atim/starship
 #   silently launching a session for the wrong local account instead
 #   (https://github.com/pop-os/cosmic-greeter/issues/376), which breaks
 #   FreeIPA/AD login entirely
+# - alsa-sof-firmware / alsa-ucm: SOF DSP firmware and the ALSA UCM profile
+#   database, needed for Chromebook SoundWire/SOF audio (see "Chromebook
+#   SoundWire/SOF audio support" below) - alsa-ucm is the alsa-lib
+#   subpackage that actually provides /usr/share/alsa/ucm2, not a package
+#   literally named alsa-ucm-conf
 # - powertop: provides the --auto-tune power-saving profile applied at
 #   every boot by powertop-autotune.service (see below); its tuning
 #   targets volatile kernel/sysfs state that doesn't persist across boots
@@ -103,6 +108,8 @@ dnf -y install --allowerasing \
     bat \
     fastfetch \
     policycoreutils-python-utils \
+    alsa-sof-firmware \
+    alsa-ucm \
     powertop \
     gdm
 
@@ -146,6 +153,155 @@ firewall-offline-cmd --set-default-zone=FedoraWorkstation
 # disable it explicitly for clarity and to stop cosmic-greeter-daemon
 # starting alongside it.
 systemctl disable cosmic-greeter.service cosmic-greeter-daemon.service || true
+
+### Chromebook SoundWire/SOF audio support (e.g. Tiger Lake "Volteer" boards) ##
+#
+# Many recent Chromebooks - including Tiger Lake models such as Google's
+# Volteer family (e.g. Lindar/"Lillipup") - drive audio entirely through
+# Intel's SOF (Sound Open Firmware) DSP over SoundWire, with no
+# conventional HD-Audio codec at all. Without extra setup, the desktop
+# shows only a routeless "Dummy Output" sink and the speakers stay silent.
+# This is a hardware/firmware-dependent feature, unverified on real
+# hardware in this repo (ported from a sibling project where it was
+# hardware-tested) - see README's Chromebook troubleshooting section for
+# the known Intel ME/CSE firmware caveat that no OS-side fix can work
+# around.
+#
+#   1. The kernel must let SOF (dsp_driver=3) or auto-detection
+#      (dsp_driver=0) claim the audio controller. Some distro images/
+#      overrides force the legacy HD-Audio driver (dsp_driver=1), which
+#      prevents the SoundWire codec/amps from ever registering a card at
+#      all. This image ships no such override, but remove one defensively
+#      in case a future base-image layer adds it.
+rm -f /etc/modprobe.d/alsa-legacy.conf
+
+#   2. Even once the card exists, WirePlumber/PipeWire import ALSA cards
+#      through the ALSA UCM (Use Case Manager) database - a card with no
+#      matching profile only gets the routeless stereo-fallback node
+#      ("Dummy Output"). Upstream alsa-ucm-conf does not cover every
+#      Chromebook SOF card name (e.g. "sof-rt5682", used by Volteer boards
+#      pairing an RT5682 headset codec with RT1011 speaker amps over
+#      SoundWire). alsa-ucm-conf-cros is a community-maintained overlay of
+#      UCM profiles for Chromebook SOF boards - it probes DMI
+#      product_family and i2c modalias at runtime, so this one overlay
+#      covers many Chromebook boards, not just Tiger Lake. alsa-sof-firmware
+#      (the DSP firmware) and alsa-ucm (the Fedora package providing
+#      /usr/share/alsa/ucm2 - not "alsa-ucm-conf") are installed in the
+#      main package list above; this fetches the overlay on top of the
+#      upstream UCM2 tree that alsa-ucm installs. The repo's only/default
+#      branch is "standalone", not "main".
+_ucm_cros_workdir="$(mktemp -d)"
+curl --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 15 --max-time 60 -fsSL \
+    https://github.com/WeirdTreeThing/alsa-ucm-conf-cros/archive/refs/heads/standalone.tar.gz \
+    -o "${_ucm_cros_workdir}/alsa-ucm-conf-cros.tar.gz"
+tar -xzf "${_ucm_cros_workdir}/alsa-ucm-conf-cros.tar.gz" \
+    -C "${_ucm_cros_workdir}" --strip-components=1
+# ucm2/ adds new card profiles (e.g. conf.d/sof-rt5682, codecs/rt1011,
+# platforms/intel-sof) that don't exist upstream; overrides/ replaces
+# incomplete upstream ones for cards alsa-ucm partially covers already -
+# both are installed under alsa-ucm's conf.d.
+cp -a "${_ucm_cros_workdir}/ucm2/." /usr/share/alsa/ucm2/
+cp -a "${_ucm_cros_workdir}/overrides/." /usr/share/alsa/ucm2/conf.d/
+rm -rf "${_ucm_cros_workdir}"
+
+### Register a "Chromebook" keyboard input source, selectable in Settings ######
+#
+# On Chromebooks converted to run this image via MrChromebox coreboot
+# firmware, every Chromebook-specific key (Search/Launcher -> Super, etc.)
+# is already correct at the firmware/generic-keycode level, independent of
+# XKB layout. What's missing is the ChromeOS Search-key nav combos
+# (Home/End/PageUp/PageDown/Delete, normally reached via Search held with
+# another key) - this hardware has no dedicated physical keys for them.
+# This registers a selectable "English (Chromebook)" input source that
+# adds those combos on Right Alt (this hardware's Search key is already
+# this image's Super key, so Right Alt stands in as the nav-combo
+# modifier instead) - plain "English (US)" stays a completely standard
+# layout; nothing here changes unless a user explicitly selects the
+# Chromebook variant.
+#
+# NOTE: unlike the sibling project this was ported from (a GNOME-based
+# image), this image's desktop session is COSMIC, not GNOME - COSMIC's own
+# Settings app is a separate libxkbregistry consumer, so the XKB variant
+# registration below (xkeyboard-config's *.extras.xml mechanism) is
+# desktop-agnostic and should still surface there. What's deliberately
+# NOT ported is the sibling project's Search+Esc "task manager" keybinding:
+# it was wired up via a dconf default for org.gnome.settings-daemon's
+# media-keys plugin, which only exists in a GNOME session - COSMIC uses
+# its own compositor/settings-daemon (cosmic-comp / cosmic-settings-daemon)
+# with a different (RON-based, not dconf/gsettings) shortcut config
+# mechanism, so that binding would silently do nothing here. The nav
+# cluster below (Home/End/PageUp/PageDown/Delete) still works regardless,
+# since those are plain XKB keysyms any toolkit/app interprets directly -
+# only the Esc override tied to the GNOME-only keybinding is dropped.
+if ! grep -q 'xkb_symbols "chromebook"' /usr/share/X11/xkb/symbols/us; then
+    cat >> /usr/share/X11/xkb/symbols/us << 'XKBEOF'
+
+// Added by fedora-atomic-cosmic: a labeled input source for
+// Chromebook hardware. The Search key, action row, and Overview key need
+// no overrides - they're already correct at the firmware/generic-keycode
+// level regardless of which XKB layout is active. What this variant adds
+// is a Home/End/PageUp/PageDown/Delete cluster, which this hardware has
+// no dedicated physical keys for at all: ChromeOS only ever reaches them
+// via Search+arrow/Backspace combos. Search is already this image's
+// Super key system-wide, so Right Alt stands in as the combo modifier
+// instead. us(basic) alone does NOT wire Right Alt to ISO_Level3_Shift -
+// that binding lives in the separate level3(ralt_switch) option and only
+// applies if a machine's XKB options string happens to request it - so
+// it's included explicitly here to make this variant self-contained.
+xkb_symbols "chromebook" {
+    include "us(basic)"
+    include "level3(ralt_switch)"
+    name[Group1] = "English (Chromebook)";
+
+    key <LEFT> { type[Group1] = "FOUR_LEVEL", symbols[Group1] = [ Left,      Left,      Home,   Home   ] };
+    key <RGHT> { type[Group1] = "FOUR_LEVEL", symbols[Group1] = [ Right,     Right,     End,    End    ] };
+    key <UP>   { type[Group1] = "FOUR_LEVEL", symbols[Group1] = [ Up,        Up,        Prior,  Prior  ] };
+    key <DOWN> { type[Group1] = "FOUR_LEVEL", symbols[Group1] = [ Down,      Down,      Next,   Next   ] };
+    key <BKSP> { type[Group1] = "FOUR_LEVEL", symbols[Group1] = [ BackSpace, BackSpace, Delete, Delete ] };
+};
+XKBEOF
+fi
+
+# Register the variant in xkeyboard-config's *.extras.xml so any
+# libxkbregistry-based Input Sources picker (COSMIC Settings included) can
+# find it - plain-text insertion, not an XML-tree rewrite, to avoid
+# reformatting or dropping the DOCTYPE from files this repo doesn't own.
+# popularity="standard" (not "exotic") so the entry appears in the default
+# picker without requiring an extra opt-in toggle for "additional"/exotic
+# layouts (the exact toggle name is GNOME Tweaks-specific, but the
+# popularity attribute itself is read by libxkbregistry generically).
+python3 - << 'PYEOF'
+for path in (
+    "/usr/share/X11/xkb/rules/evdev.extras.xml",
+    "/usr/share/X11/xkb/rules/base.extras.xml",
+):
+    with open(path, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    if "English (Chromebook)" in content:
+        continue  # already registered
+
+    anchor = "<description>English (US)</description>"
+    us_idx = content.index(anchor)
+    close_idx = content.index("</variantList>", us_idx)
+    # Insert at the start of the </variantList> line, not right before the
+    # tag itself, so that line's own pre-existing indentation stays where
+    # it is instead of prefixing the inserted block.
+    line_start = content.rfind("\n", 0, close_idx) + 1
+
+    insertion = (
+        "        <variant>\n"
+        '          <configItem popularity="standard">\n'
+        "            <name>chromebook</name>\n"
+        "            <description>English (Chromebook)</description>\n"
+        "          </configItem>\n"
+        "        </variant>\n"
+    )
+    content = content[:line_start] + insertion + content[line_start:]
+
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(content)
+PYEOF
 
 ### Helper scripts and services ###############################################
 chmod 0755 /usr/libexec/brew-setup.sh /usr/libexec/flathub-setup.sh \
