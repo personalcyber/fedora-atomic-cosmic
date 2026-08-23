@@ -17,6 +17,7 @@ based on the official **Fedora COSMIC Atomic** desktop, with:
 - **Developer defaults** — JetBrains Mono / Fira Code fonts, `init.defaultBranch = main` in `/etc/gitconfig`, and SSH keepalive tuning in `/etc/ssh/ssh_config.d/`
 - **Decorative terminal** — Starship prompt, `eza`/`bat` as `ls`/`cat` replacements, and a `fastfetch` banner on shell open, wired up for every user (bash, zsh, and fish) in interactive shells only
 - **Hibernation support** — `ujust setup-hibernation` creates a swapfile, labels it for SELinux, and sets the `resume=`/`resume_offset=` kernel arguments (per-machine state, so it can't be baked into the image); `ujust toggle-suspend-then-hibernate` adds hibernate-after-90-minutes-asleep as a power-saving mode (see `docs/Hibernation.md`)
+- **Chromebook hardware support** (experimental, unverified on real hardware) — SoundWire/SOF audio support for Chromebooks converted to run this image via MrChromebox coreboot firmware, plus a selectable "English (Chromebook)" keyboard input source with ChromeOS-style Home/End/PageUp/PageDown/Delete nav combos on Right Alt (see below)
 - **`ujust` recipes** — `ujust`/`ugum` (from the [`ublue-os/packages`](https://copr.fedorainfracloud.org/coprs/ublue-os/packages/) COPR) plus a custom recipe set for this image (see below)
 
 The image is built weekly (and on every push to `main`) by GitHub Actions and published to GHCR.
@@ -163,6 +164,20 @@ network --bootproto=dhcp --device=link --activate --onboot=on
 ```
 
 `bootc-image-builder` appends the container install step to the kickstart automatically — don't duplicate it. On SELinux-enforcing hosts, the `osbuild-selinux` package must be installed.
+
+## Chromebook hardware support
+
+This image includes experimental support for Chromebooks converted to run Linux via [MrChromebox](https://mrchromebox.tech/) coreboot firmware. It is **unverified on real hardware in this repo** — it was ported from a sibling project (bluefin-freeipa) where it was hardware-tested, but has not been confirmed working on an actual Chromebook here. Report an issue if you try it.
+
+### No sound on Chromebook hardware
+
+Many recent Chromebooks — including Tiger Lake models in Google's Volteer family — drive audio entirely through Intel's SOF DSP over SoundWire rather than a conventional HD-Audio codec. `build.sh` installs `alsa-sof-firmware` and `alsa-ucm`, plus a community UCM profile overlay ([alsa-ucm-conf-cros](https://github.com/WeirdTreeThing/alsa-ucm-conf-cros)) covering Chromebook-specific SOF card names.
+
+**If you still get no sound after deploying this image, and you converted the Chromebook's firmware yourself:** check whether Intel ME (Management Engine) is disabled in your coreboot/MrChromebox configuration. On Tiger Lake-class silicon, SOF's DSP firmware boot authenticates through a handshake with CSE (part of the ME subsystem) — with ME disabled, that handshake times out and no sound card is ever registered (`journalctl -k` shows `CSE_IPC_RESET_PHASE_1, waiting for: CSE_CSR, running` then `dsp init failed ... err: -110`). This is a firmware-level limitation outside this repo's control — re-enable ME in the MrChromebox firmware utility and reflash.
+
+### Chromebook keyboard input source
+
+An "English (Chromebook)" keyboard layout is registered and selectable from Settings' input sources picker. It adds ChromeOS-style Home/End/PageUp/PageDown/Delete navigation on Right Alt + arrow/Backspace (this hardware has no dedicated physical keys for those) — the Search key, action row, and Overview key need no special handling since they're already correct at the firmware/keycode level on converted hardware, under any layout. Plain "English (US)" is unaffected unless you explicitly select the Chromebook variant.
 
 ## Layout
 
