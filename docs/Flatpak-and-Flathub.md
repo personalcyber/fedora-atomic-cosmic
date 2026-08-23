@@ -13,6 +13,19 @@ The following apps are installed from Flathub on first boot:
 | Déjà Dup (backup) | `org.gnome.DejaDup` |
 | Mission Center (system monitor) | `io.missioncenter.MissionCenter` |
 | GNOME Connections (remote desktop) | `org.gnome.Connections` |
+| Loupe (image viewer) | `org.gnome.Loupe` |
+| Papers (document/PDF viewer) | `org.gnome.Papers` |
+| Amberol (music player) | `io.bassi.Amberol` |
+| Celluloid (video player) | `io.github.celluloid_player.Celluloid` |
+| Gear Lever (AppImage manager) | `it.mijorus.gearlever` |
+| ONLYOFFICE Desktop Editors (office suite) | `org.onlyoffice.desktopeditors` |
+| Proton Mail | `me.proton.Mail` |
+| Proton Pass | `me.proton.Pass` |
+| Proton VPN | `com.protonvpn.www` |
+
+Proton VPN's Flathub package (`com.protonvpn.www`) is built from Proton VPN's official
+open-source client code, but per its Flathub listing it is not an official Proton-maintained
+package.
 
 ## Why first boot, not build time
 

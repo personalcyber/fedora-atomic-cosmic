@@ -33,7 +33,8 @@ daily-driver desktop use.
 - **Homebrew** — installed at build time, unpacked to `/var/home/linuxbrew` on first boot
 - **Distrobox** — mutable container distros for every user
 - **Flathub + default apps** — Firefox, Thunderbird, Flatseal, Warehouse, DejaDup, Mission
-  Center, GNOME Connections (installed on first boot)
+  Center, GNOME Connections, Loupe, Papers, Amberol, Celluloid, Gear Lever, ONLYOFFICE, and
+  Proton Mail/Pass/VPN (installed on first boot — see [Flatpak and Flathub](Flatpak-and-Flathub.md))
 - **RPM Fusion** — full `ffmpeg` and `mesa-va-drivers-freeworld`
 - **Intel VA-API** — `intel-media-driver` + `libva-intel-driver` + `libva-utils`
 - **Tailscale** — repo + package + `tailscaled` enabled

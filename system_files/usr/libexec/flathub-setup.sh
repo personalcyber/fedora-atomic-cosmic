@@ -20,4 +20,13 @@ flatpak install -y --system --noninteractive flathub \
     io.github.flattool.Warehouse \
     org.gnome.DejaDup \
     io.missioncenter.MissionCenter \
-    org.gnome.Connections
+    org.gnome.Connections \
+    org.gnome.Loupe \
+    org.gnome.Papers \
+    io.bassi.Amberol \
+    io.github.celluloid_player.Celluloid \
+    it.mijorus.gearlever \
+    org.onlyoffice.desktopeditors \
+    me.proton.Mail \
+    me.proton.Pass \
+    com.protonvpn.www

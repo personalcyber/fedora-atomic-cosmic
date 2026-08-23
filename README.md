@@ -7,7 +7,7 @@ based on the official **Fedora COSMIC Atomic** desktop, with:
 - **FreeIPA client** — `freeipa-client`, `krb5-workstation`, and `oddjob-mkhomedir` baked in, ready for domain enrollment
 - **Homebrew for all users** — installed at image build time and unpacked to `/var/home/linuxbrew` on first boot; `/etc/profile.d/brew.sh` (and a fish snippet) put `brew` on every user's PATH
 - **Distrobox** — available to all users for mutable container distros
-- **Flathub + default apps** — the Flathub remote is configured and a curated app set is installed on first boot (must run at first boot, not build time: `/var`, where flatpak's system installation lives, isn't part of the ostree commit): Firefox, Thunderbird, Flatseal, Warehouse, DejaDup, Mission Center, and GNOME Connections
+- **Flathub + default apps** — the Flathub remote is configured and a curated app set is installed on first boot (must run at first boot, not build time: `/var`, where flatpak's system installation lives, isn't part of the ostree commit): Firefox, Thunderbird, Flatseal, Warehouse, DejaDup, Mission Center, GNOME Connections, Loupe, Papers, Amberol, Celluloid, Gear Lever, ONLYOFFICE, and Proton Mail/Pass/VPN (see `docs/Flatpak-and-Flathub.md` for the full list)
 - **RPM Fusion (free + nonfree)** — full `ffmpeg` and hardware video acceleration (`mesa-*-freeworld`) instead of the patent-limited defaults
 - **Intel integrated graphics** — `intel-media-driver` (Broadwell/2014+) and `libva-intel-driver` (legacy) for VA-API hardware video decode/encode through the kernel DRM stack, plus `libva-utils` (`vainfo`) for diagnostics
 - **Container registry shortnames** — `docker.io`/`ghcr.io`/`quay.io` are pre-configured as unqualified-search registries for Podman/Distrobox
