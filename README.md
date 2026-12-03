@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> This repository is no longer maintained.  Go to [Fedora Mojo](https://github.com/personalcyber/fedora-mojo) for my current COSMIC build
+
 # Fedora Atomic with Cosmic Desktop
 
 A custom [Fedora Atomic (bootc)](https://docs.fedoraproject.org/en-US/bootc/) image
